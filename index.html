@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine Game Surprise</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;overflow:hidden;background:pink;}
+/* -------- GAME -------- */
+#gameArea{position:relative;width:100%;height:100vh;}
+.heart{position:absolute;font-size:2em;animation:fall linear forwards;}
+@keyframes fall{from{transform:translateY(-50px);opacity:1;}to{transform:translateY(100vh);opacity:0;}}
+#basket{position:absolute;width:80px;height:80px;background:url('bubu-basket.png') no-repeat center/contain;bottom:20px;pointer-events:none;}
+#score,#missed{position:fixed;left:20px;font-size:1.2em;background:white;padding:10px 20px;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,0.2);}
+#score{top:20px;color:darkred;}
+#missed{top:70px;color:darkblue;}
+#overlay{position:fixed;inset:0;background:rgba(255,255,255,0.95);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:1.5em;z-index:20;}
+.countdown{font-size:5em;font-weight:bold;animation:zoomFade 1s ease forwards;}
+@keyframes zoomFade{0%{transform:scale(0.5);opacity:0;}50%{transform:scale(1.5);opacity:1;}100%{transform:scale(1);opacity:0;}}
+
+/* -------- SURPRISE -------- */
+#duduSurprise{display:none;position:fixed;inset:0;background:rgba(255,192,203,0.95);z-index:30;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:1.5em;opacity:0;transition:opacity 1s ease;}
+#giftBox{max-width:300px;margin:20px;cursor:pointer;animation:bounce 2s infinite;}
+@keyframes bounce{0%,20%,50%,80%,100%{transform:translateY(0);}40%{transform:translateY(-20px);}60%{transform:translateY(-10px);}}
+
+/* -------- CINEMATIC GIFTS -------- */
+.giftStage{display:none;position:fixed;inset:0;z-index:10;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;opacity:0;transition:opacity 1.5s ease;overflow:hidden;}
+.giftStage.show{display:flex;opacity:1;}
+.giftImage{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;}
+.giftContent{position:relative;z-index:20;color:white;padding:20px;background:rgba(0,0,0,0.4);border-radius:20px;margin-bottom:40px;transition:opacity 1.5s ease;opacity:0;}
+.giftContent.showContent{opacity:1;}
+.giftContent h2{font-size:3em;margin-bottom:20px;text-shadow:0 3px 10px rgba(0,0,0,0.8);}
+.giftContent p{font-size:1.5em;margin-bottom:30px;text-shadow:0 3px 10px rgba(0,0,0,0.8);}
+.romanticBtn{margin-top:10px;padding:14px 40px;font-size:1.2em;border:none;border-radius:50px;background:linear-gradient(45deg,#ff4d6d,#ff85a2);color:white;cursor:pointer;box-shadow:0 8px 20px rgba(255,0,100,0.3);transition:all 0.5s ease;}
+.romanticBtn:hover{transform:scale(1.08);box-shadow:0 12px 25px rgba(255,0,100,0.5);}
+
+/* -------- FINAL LOVE LETTER -------- */
+#finalMessage{display:none;position:fixed;inset:0;background:url('couple-photo.png') no-repeat center center;background-size:cover;color:white;font-size:1.5em;text-align:center;opacity:0;transition:opacity 2s ease;}
+#finalMessage.show{display:block;opacity:1;}
+#finalMessage .loveLetter{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:90%;font-size:1.2em;line-height:1.6em;text-shadow:0 3px 10px rgba(0,0,0,0.7);}
+
+/* -------- FLOATING HEARTS -------- */
+.floatingHeart{position:absolute;font-size:2em;animation:floatHeart linear forwards;pointer-events:none;user-select:none;}
+@keyframes floatHeart{0%{transform:translateY(0) scale(1);opacity:1;}100%{transform:translateY(-400px) scale(1.5);opacity:0;}}
+</style>
+</head>
+<body>
+
+<!-- GAME -->
+<div id="gameArea"></div>
+<div id="basket"></div>
+<div id="score">Score: 0</div>
+<div id="missed">Missed: 0</div>
+<div id="overlay">
+  <h2>🎯 Game Rules</h2>
+  <p>Collect 20 hearts to unlock your Valentine surprise!</p>
+  <p>If you miss 10 hearts, the game restarts.</p>
+  <button onclick="startCountdown()">Start Game</button>
+</div>
+
+<!-- SURPRISE -->
+<div id="duduSurprise">
+  <h2>🎉 Congratulations!</h2>
+  <p>You collected all 20 hearts!</p>
+  <img src="dudu.png" id="giftBox">
+  <p>Click the gift box to open your surprise 💝</p>
+</div>
+
+<!-- GIFTS 1-6 -->
+<!-- 1. Roses -->
+<div id="gift1" class="giftStage">
+  <img src="roses.png" class="giftImage">
+  <div class="giftContent">
+    <h2>🌹 A Rose for Every Moment</h2>
+    <p>These roses may be beautiful… but they still fall short of you. If I could, I would fill the world with flowers just to match the way you make my heart bloom every single day.</p>
+    <button class="romanticBtn" onclick="nextGift(2)">Open the Love Letter 💌</button>
+  </div>
+</div>
+
+<!-- 2. Romantic Letter Full-Screen -->
+<div id="gift2" class="giftStage" style="background:rgba(255,182,193,0.95);backdrop-filter:blur(5px);">
+  <div class="giftContent" style="background:none; max-width:none; padding:40px; text-align:center;">
+    <h2 style="font-size:3em; color:white; text-shadow:0 3px 10px rgba(0,0,0,0.7);">💌 A Letter from My Heart</h2>
+    <p style="font-size:2em; color:white; text-shadow:0 2px 8px rgba(0,0,0,0.7); line-height:1.6em;">
+      My Beloved Buju,<br><br>
+      Every heartbeat whispers your name. Every sunrise feels warmer because of you, and every moment we share is a treasure I hold close. You are my best friend, my safe place, and my sweetest dream.<br><br>
+      I promise to stand beside you through every joy and every challenge, to be your strength when you need it, and your laughter when days feel heavy.<br><br>
+      So today, I lay my heart before you with one simple truth: I cannot imagine a future without you. Will you walk this journey with me, hand in hand, for all the days to come?<br><br>
+      With endless love,<br>Roger
+    </p>
+    <button class="romanticBtn" onclick="nextGift(3)">Next Sweet Surprise 🍫</button>
+  </div>
+</div>
+
+<!-- 3. Chocolates -->
+<div id="gift3" class="giftStage">
+  <img src="chocolates.png" class="giftImage">
+  <div class="giftContent">
+    <h2>🍫 A Taste of Sweetness</h2>
+    <p>Chocolates melt softly… but not as softly as my heart does when you smile. Life is sweeter because you’re in it, and every day with you feels like my favorite treat.</p>
+    <button class="romanticBtn" onclick="nextGift(4)">Read My Promise ✍️</button>
+  </div>
+</div>
+
+<!-- 4. Promise Letter Full-Screen -->
+<div id="gift4" class="giftStage" style="background:rgba(255,192,203,0.95);backdrop-filter:blur(5px);">
+  <div class="giftContent" style="background:none; max-width:none; padding:40px; text-align:center;">
+    <h2 style="font-size:3em; color:white; text-shadow:0 3px 10px rgba(0,0,0,0.7);">✍️ A Promise for Forever</h2>
+    <p style="font-size:2em; color:white; text-shadow:0 2px 8px rgba(0,0,0,0.7); line-height:1.6em;">
+      My Beloved Buju,<br><br>
+      Every heartbeat whispers your name, every sunrise feels warmer because of you, and every moment we share is a treasure I hold close. You are my best friend, my safe place, and my sweetest dream.<br><br>
+      I promise to stand beside you through every joy and every challenge, to be your strength when you need it, and your laughter when days feel heavy.<br><br>
+      With endless love,<br>Roger
+    </p>
+    <button class="romanticBtn" onclick="nextGift(5)">Feel My Warmth 🤗</button>
+  </div>
+</div>
+
+<!-- 5. Hugs -->
+<div id="gift5" class="giftStage">
+  <img src="hugs.png" class="giftImage">
+  <div class="giftContent">
+    <h2>🤗 Infinite Hugs</h2>
+    <p>If I could hold you right now, I would never let go. My arms will always be your safe place, your comfort, your home.</p>
+    <button class="romanticBtn" onclick="nextGift(6)">One More Thing… 😘</button>
+  </div>
+</div>
+
+<!-- 6. Kisses -->
+<div id="gift6" class="giftStage">
+  <img src="kisses.png" class="giftImage">
+  <div class="giftContent">
+    <h2>😘 A Thousand Kisses</h2>
+    <p>A kiss on your forehead for protection. A kiss on your hand for respect. A kiss on your lips for love. And a thousand more for every day we share.</p>
+    <button class="romanticBtn" onclick="nextGift(7)">The Final Question 💖</button>
+  </div>
+</div>
+
+<!-- 7. Final Proposal -->
+<div id="gift7" class="giftStage" style="background:linear-gradient(135deg,#ff9a9e,#fad0c4); overflow:hidden;">
+  <div class="giftContent">
+    <h2>💖 Final Proposal</h2>
+    <p style="font-size:1.8em;">Will you be mine forever, my love?</p>
+    <div style="margin-top:40px; height:200px; position:relative;">
+      <button id="yesBtn" style="padding:15px 40px;font-size:1.3em;border:none;border-radius:50px;background:#ff4d6d;color:white;cursor:pointer;transition:all 0.2s;">YES 💍</button>
+      <button id="noBtn" style="padding:12px 30px;font-size:1.1em;border:none;border-radius:40px;background:#555;color:white;cursor:pointer;position:absolute;left:60%;top:20px;transition:all 0.2s;">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL LOVE LETTER -->
+<div id="finalMessage">
+  <div class="loveLetter">
+    <p>My dearest Buju,</p><br>
+    <p>From the day you entered my life, everything changed for the better.</p>
+    <p>You bring joy to my mornings, peace to my nights, and love to every moment in between.</p><br>
+    <p>On this Valentine’s Day, I want to ask you not just to be my Valentine today,</p>
+    <p>but to be my partner, my love, and my forever. 💖</p><br>
+    <p>I LOVE YOU.</p>
+  </div>
+</div>
+
+<script>
+/* -------- GAME LOGIC -------- */
+const gameArea=document.getElementById("gameArea");
+const basket=document.getElementById("basket");
+const scoreDisplay=document.getElementById("score");
+const missedDisplay=document.getElementById("missed");
+const overlay=document.getElementById("overlay");
+const duduSurprise=document.getElementById("duduSurprise");
+const giftBox=document.getElementById("giftBox");
+let collected=0, missed=0, speed=5000, intervalTime=1000, heartInterval;
+document.addEventListener("mousemove",e=>{basket.style.left=(e.pageX-40)+"px";});
+function startCountdown(){
+  let count=3;
+  overlay.innerHTML="<div class='countdown'>"+count+"</div>";
+  let timer=setInterval(()=>{
+    count--;
+    if(count>0){overlay.innerHTML="<div class='countdown'>"+count+"</div>";}
+    else{clearInterval(timer);overlay.innerHTML="<div class='countdown'>Start!</div>";
+      setTimeout(()=>{overlay.style.display="none";document.body.style.cursor="none";startGame();},1000);
+    }
+  },1000);
+}
+function startGame(){
+  collected=0; missed=0; scoreDisplay.textContent="Score: 0"; missedDisplay.textContent="Missed: 0";
+  if(heartInterval) clearInterval(heartInterval);
+  heartInterval=setInterval(spawnHeart,intervalTime);
+}
+function spawnHeart(){
+  const heart=document.createElement("div");
+  heart.className="heart"; heart.textContent="❤️";
+  heart.style.left=Math.random()*window.innerWidth+"px";
+  heart.style.animationDuration=(speed/1000)+"s";
+  gameArea.appendChild(heart);
+  let fall=setInterval(()=>{
+    let hRect=heart.getBoundingClientRect();
+    let bRect=basket.getBoundingClientRect();
+    if(!(hRect.right<bRect.left||hRect.left>bRect.right||hRect.bottom<bRect.top||hRect.top>bRect.bottom)){
+      collected++; scoreDisplay.textContent="Score: "+collected; heart.remove(); clearInterval(fall); checkProgress();
+    }
+  },50);
+  setTimeout(()=>{
+    if(document.body.contains(heart)){
+      missed++; missedDisplay.textContent="Missed: "+missed;
+      heart.remove(); clearInterval(fall);
+      if(missed>=10){startGame();}
+    }
+  },speed);
+}
+function checkProgress(){
+  if(collected===10){clearInterval(heartInterval); speed=3000; intervalTime=700; heartInterval=setInterval(spawnHeart,intervalTime);}
+  if(collected===20){clearInterval(heartInterval); document.body.style.cursor="default"; gameArea.style.display="none"; basket.style.display="none"; scoreDisplay.style.display="none"; missedDisplay.style.display="none"; duduSurprise.style.display="flex"; setTimeout(()=>{duduSurprise.style.opacity="1";},50);}
+}
+giftBox.addEventListener("click",()=>{duduSurprise.style.display="none"; nextGift(1);});
+
+/* -------- CINEMATIC & FLOATING HEARTS -------- */
+function createFloatingHeart(parent){
+  const heart=document.createElement('div'); heart.className='floatingHeart'; heart.textContent='❤️';
+  heart.style.left=Math.random()*window.innerWidth+'px';
+  heart.style.fontSize=(20+Math.random()*30)+'px';
+  heart.style.animationDuration=(3+Math.random()*3)+'s';
+  parent.appendChild(heart);
+  setTimeout(()=>{heart.remove();},5000);
+}
+function startLetterHearts(stageId){const stage=document.getElementById(stageId); if(!stage) return; stage.heartInterval=setInterval(()=>{createFloatingHeart(stage);},500);}
+function stopLetterHearts(stageId){const stage=document.getElementById(stageId); if(stage && stage.heartInterval){clearInterval(stage.heartInterval);}}
+function nextGift(n){
+  document.querySelectorAll(".giftStage").forEach(g=>{g.classList.remove("show"); g.querySelector(".giftContent")?.classList.remove("showContent"); stopLetterHearts(g.id);});
+  const stage=document.getElementById("gift"+n);
+  if(stage){stage.classList.add("show"); setTimeout(()=>{stage.querySelector(".giftContent").classList.add("showContent");},300); if(n===2||n===4) startLetterHearts(stage.id);}
+}
+
+/* -------- FINAL PROPOSAL -------- */
+const yesBtn=document.getElementById("yesBtn");
+const noBtn=document.getElementById("noBtn");
+let yesShrink=0;
+yesBtn.addEventListener("mouseover",()=>{
+  const x=Math.random()*(window.innerWidth-120);
+  const y=Math.random()*(window.innerHeight-80);
+  yesBtn.style.left=x+"px";
+  yesBtn.style.top=y+"px";
+  yesBtn.style.transform=`scale(${1-yesShrink})`;
+  yesShrink+=0.05; if(yesShrink>0.6) yesShrink=0.6;
+});
+let noCount=0;
+noBtn.addEventListener("mouseover",()=>{
+  const x=Math.random()*(window.innerWidth-120);
+  const y=Math.random()*(window.innerHeight-80);
+  noBtn.style.left=x+"px"; noBtn.style.top=y+"px";
+  noBtn.style.transform="rotate("+Math.random()*360+"deg)";
+  const messages=["Are you sure? 😢","Think again…","Wrong choice 😈","Nice try 😉","You can't escape!","Still no? 😜"];
+  noBtn.textContent=messages[noCount%messages.length]; noCount++;
+});
+function floatingHeartsProposal(){
+  const stage=document.getElementById("gift7");
+  stage.heartInterval=setInterval(()=>{createFloatingHeart(stage);},300);
+}
+yesBtn.addEventListener("click",()=>{
+  document.getElementById("gift7").classList.remove("show");
+  document.getElementById("gift7").querySelector(".giftContent").classList.remove("showContent");
+  document.getElementById("finalMessage").classList.add("show");
+});
+document.getElementById("gift7").addEventListener("transitionend",()=>{floatingHeartsProposal();});
+</script>
+
+</body>
+</html>
